@@ -1,5 +1,17 @@
 # astro
 
+## 7.5.3
+
+### Patch Changes
+
+- [#19048](https://github.com/withastro/astro/pull/19048) [`5119c9b`](https://github.com/withastro/astro/commit/5119c9b1f8f95edcf5890a9fa2797df7f61f0e9e) Thanks [@astro-factory](https://github.com/apps/astro-factory)! - Fixes TypeScript declaration files (`.d.ts`) in `src/pages` being treated as endpoints, which caused a build warning and output files in `dist/`
+
+- [`8fb6497`](https://github.com/withastro/astro/commit/8fb64975a23cb2123e4c55dc60fe46b19db025b5) Thanks [@astro-author](https://github.com/astro-author)! - Fixes `getActionContext()` reporting an action name with a trailing slash (e.g. `blog.like/`) to middleware when the slash is ignored to run the action. `action.name` is now always the name of the action that runs.
+
+- [#19041](https://github.com/withastro/astro/pull/19041) [`43ef4fe`](https://github.com/withastro/astro/commit/43ef4fef19f176126da1a37126a2d29598e903a3) Thanks [@astro-factory](https://github.com/apps/astro-factory)! - Fixes a dev server error (`Unable to resolve [...?astro&type=script...]`) that broke every request after saving a file when a custom `src/fetch.ts` was used together with an integration that triggers a server-side full reload, such as `@astrojs/solid-js`
+- Updated dependencies [[`09ef7d1`](https://github.com/withastro/astro/commit/09ef7d1e0b45b957a37932c02ca1a7b1708ab1d3)]:
+  - @astrojs/markdown-satteri@0.5.1
+
 ## 7.5.2
 
 ### Patch Changes

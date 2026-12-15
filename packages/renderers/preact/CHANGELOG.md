@@ -1,5 +1,11 @@
 # @astrojs/preact-renderer
 
+## 0.1.7
+
+### Patch Changes
+
+- [#19088](https://github.com/withastro/astro/pull/19088) [`8d59253`](https://github.com/withastro/astro/commit/8d59253eb71a69c8d14089de176f878c413b1c93) Thanks [@astro-factory](https://github.com/apps/astro-factory)! - Fixes hydrated components that render `null` failing with "Unable to render" when multiple JSX frameworks are used together, even though the renderer's `include`/`exclude` filter matches the component. Errors thrown by such a component now surface directly instead of the generic message.
+
 ## 0.1.6
 
 ### Patch Changes
