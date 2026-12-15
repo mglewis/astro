@@ -5,7 +5,11 @@ import { isPropagatedAssetBoundary } from '@astrojs/runtime/_internal/core/head-
 import { VIRTUAL_PAGE_RESOLVED_MODULE_ID } from '../../../vite-plugin-pages/const.js';
 import { getParentExtendedModuleInfos, moduleIsTopLevelPage } from '../graph.js';
 import type { BuildInternals } from '../internal.js';
-import { getPageDataByViteID, getPageDatasByClientOnlyID } from '../internal.js';
+import {
+	getPageDataByViteID,
+	getPageDatasByClientOnlyID,
+	isClientEntryDirectlyOnPage,
+} from '../internal.js';
 import type { PageBuildData, StaticBuildOptionsInput, StylesheetAsset } from '../types.js';
 import { normalizeEntryId } from './plugin-component-entry.js';
 import { shouldInlineAsset } from './util.js';
@@ -62,15 +66,20 @@ function rollupPluginAstroBuildCSS(options: PluginOptions): VitePlugin[] {
 	 * Whether the SSR/prerender build already put every one of `cssModuleIds` on the page,
 	 * excluding CSS that Vite tree-shook because the component it is scoped to (`cssScopeTo`)
 	 * was never rendered on the server (https://github.com/withastro/astro/issues/16251).
+	 * CSS of propagated assets only counts when `includePropagated` is set: a page may not
+	 * render the content entry that brings it (https://github.com/withastro/astro/issues/19086).
 	 */
 	function hasServerRenderedCss(
 		pageData: PageBuildData,
 		cssModuleIds: string[],
+		includePropagated: boolean,
 		ctx: { getModuleInfo: Rolldown.GetModuleInfo },
 	): boolean {
 		const pageCssModules = pageToSsrCssModules[pageData.moduleSpecifier];
 		return cssModuleIds.every((id) => {
-			if (!pageCssModules?.has(id) && !propagatedSsrCssModules.has(id)) return false;
+			if (!pageCssModules?.has(id) && !(includePropagated && propagatedSsrCssModules.has(id))) {
+				return false;
+			}
 			const cssScopeTo = ctx.getModuleInfo(id)?.meta?.vite?.cssScopeTo as
 				| [string, string]
 				| undefined;
@@ -175,8 +184,10 @@ function rollupPluginAstroBuildCSS(options: PluginOptions): VitePlugin[] {
 							) {
 								loadedByUnattributedEntry = true;
 							}
-							for (const { pageData, order: cssOrder } of entryPages) {
-								if (hasServerRenderedCss(pageData, cssModuleIds, this)) continue;
+							for (const { pageData, order: cssOrder, direct } of entryPages) {
+								// A page that renders the entry itself, rather than through a content entry,
+								// loads it even when it renders no content entry with the same styles.
+								if (hasServerRenderedCss(pageData, cssModuleIds, !direct, this)) continue;
 								appendCSSToPage(pageData, meta, pagesToCss, -1, cssOrder, this.environment.name);
 								for (const cssId of meta.importedCss) cssOnPages.add(cssId);
 							}
@@ -432,17 +443,23 @@ function getPagesByClientEntry(
 	id: string,
 	order: number,
 	internals: BuildInternals,
-): Array<{ pageData: PageBuildData; order: number }> {
+): Array<{ pageData: PageBuildData; order: number; direct: boolean }> {
 	const entryId = normalizeEntryId(id);
-	const pages: Array<{ pageData: PageBuildData; order: number }> = [];
+	const pages: Array<{ pageData: PageBuildData; order: number; direct: boolean }> = [];
+	const add = (pageData: PageBuildData, pageOrder: number) =>
+		pages.push({
+			pageData,
+			order: pageOrder,
+			direct: isClientEntryDirectlyOnPage(internals, entryId, pageData),
+		});
 	for (const pageData of internals.pagesByHydratedComponent.get(entryId) ?? []) {
-		pages.push({ pageData, order: -1 });
+		add(pageData, -1);
 	}
 	for (const pageData of getPageDatasByClientOnlyID(internals, entryId)) {
-		pages.push({ pageData, order: -1 });
+		add(pageData, -1);
 	}
 	for (const pageData of internals.pagesByScriptId.get(entryId) ?? []) {
-		pages.push({ pageData, order });
+		add(pageData, order);
 	}
 	return pages;
 }

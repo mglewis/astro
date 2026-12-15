@@ -13,6 +13,7 @@ const selectors = [
 	'shared-tag',
 	'svelte-shared',
 	'svelte-panel',
+	'svelte-callout',
 ] as const;
 
 type Selector = (typeof selectors)[number];
@@ -45,6 +46,9 @@ const expectedStyles: Record<string, Selector[]> = {
 	'/svelte/both/': ['svelte-shared'],
 	// https://github.com/withastro/astro/issues/16251
 	'/svelte/conditional/': ['svelte-panel'],
+	// https://github.com/withastro/astro/issues/19086
+	'/svelte/client-only/': ['svelte-callout'],
+	'/svelte/entry/': ['svelte-callout'],
 };
 
 interface PageCss {
